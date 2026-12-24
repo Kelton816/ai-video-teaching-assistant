@@ -68,3 +68,7 @@
 - 收藏存在本机 `data/favorites.json`，只存标题、链接和分类信息，不下载视频。`.gitignore` 已排除 `data/` 和登录凭证，**不要把凭证提交到仓库**。
 - 本地测试：`python -m unittest discover -s tests -v`（不联网、不登录）。
 - 手动运行：`python app.py`，浏览器打开 http://127.0.0.1:8765
+
+---
+
+© 2026 Kelton Shen. All rights reserved. 本软件著作权归作者所有，未经许可不得复制、修改或用于商业用途，详见 [LICENSE](LICENSE)。
