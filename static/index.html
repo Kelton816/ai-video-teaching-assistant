@@ -211,6 +211,7 @@
     </div>
     <div id="banner"></div>
     <div class="grid" id="results"></div>
+    <div id="moreWrap" class="hidden" style="text-align:center;margin-top:16px"><a href="javascript:void(0)" class="search-btn" onclick="nextBatch()">换一批看看 ♡</a></div>
     <div class="empty" id="empty">✿ ✿ ✿<br>还没有查找哦，先填一下左边吧</div>
   </section></div>
 </main>
@@ -364,13 +365,23 @@ function renderBanner(d) {
     ? '<div class="banner guide">' + msgs.map(esc).join('<br>') + '</div>' : '';
 }
 
-function renderResults(videos) {
+function nextBatch() {
+  window._batch = (window._batch || 0) + 1;
+  if (window._batch * 12 >= (window._allVideos || []).length) window._batch = 0;
+  renderResults(window._allVideos || [], true);
+}
+
+function renderResults(videos, keepBatch) {
+  if (!keepBatch) { window._allVideos = videos; window._batch = 0; }
+  const start = (window._batch || 0) * 12;
+  const shown = videos.slice(start, start + 12);
+  document.getElementById('moreWrap').classList.toggle('hidden', videos.length <= 12);
   const grid = document.getElementById('results');
   document.getElementById('empty').classList.toggle('hidden', videos.length > 0);
   if (!videos.length) {
     document.getElementById('empty').innerHTML = '✿ ✿ ✿<br>这次没有找到合适的，换个说法再试试吧';
   }
-  grid.innerHTML = videos.map((v, i) => {
+  grid.innerHTML = shown.map((v, j) => { const i = start + j;
     const isBili = v.source === '哔哩哔哩';
     const done = favUrls.has(v.url);
     return '<div class="video">' +

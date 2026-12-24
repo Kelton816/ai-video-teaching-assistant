@@ -105,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
             student = profiles.get_student(student_id) if student_id else None
             feedback = student.get("feedback", []) if student else None
             ranked, influenced = search_adapters.rank_videos(
-                videos, plan, feedback=feedback)
+                videos, plan, limit=36, feedback=feedback)
             if student:
                 profiles.record_search(student["id"], plan, ranked)
             self._send_json({"ok": True, "demo": False, "plan": plan,
