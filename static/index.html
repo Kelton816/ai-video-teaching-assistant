@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI智能查找学习视频辅助教学系统</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+    background: linear-gradient(160deg, #fff7f0 0%, #ffeef2 55%, #e9f7f0 100%);
+    color: #5b4038; min-height: 100vh; padding: 22px 28px 40px;
+  }
+  /* 顶部：表格排版，避免 flex 拉伸 */
+  header { display: table; width: 100%; table-layout: fixed; }
+  .head-mascot { display: table-cell; width: 88px; vertical-align: middle; }
+  .head-title { display: table-cell; vertical-align: middle; }
+  .head-nav { display: table-cell; width: 452px; vertical-align: middle; text-align: right; }
+  .mascot { width: 74px; height: 74px; display: block; }
+  h1 { font-size: 28px; color: #7a4636; letter-spacing: 1px; white-space: nowrap; line-height: 1.3; }
+  h1 .ai { color: #f2708a; }
+  .subtitle { color: #a97c6d; margin-top: 4px; font-size: 15px; }
+  nav { display: inline-block; background: #fff; border-radius: 999px; padding: 8px;
+        box-shadow: 0 6px 18px rgba(242,112,138,.15); white-space: nowrap; }
+  nav a { text-decoration: none; display: inline-block; border: 0; background: transparent; font-size: 15px;
+               padding: 9px 14px; border-radius: 999px; cursor: pointer; color: #7a5a4f;
+               font-family: inherit; white-space: nowrap; vertical-align: middle; }
+  nav a.active { background: #ffb3c2; color: #fff; font-weight: bold; }
+  /* 主区域：左输入卡 + 右结果，表格两列 */
+  main { display: table; width: 100%; table-layout: fixed; margin-top: 24px; }
+  main.single { display: block; }
+  .col-left { display: table-cell; width: 396px; vertical-align: top; padding-right: 24px; }
+  .col-right { display: table-cell; vertical-align: top; }
+  .card { background: #fffdfb; border-radius: 26px; padding: 26px;
+          box-shadow: 0 10px 28px rgba(190,130,110,.16); }
+  .card h2 { font-size: 23px; color: #7a4636; margin-bottom: 8px; line-height: 1.4; }
+  .hint { color: #b08a7a; font-size: 14px; margin-bottom: 18px; line-height: 1.6; }
+  label { display: block; font-size: 17px; font-weight: bold; margin: 16px 0 8px; line-height: 34px; }
+  .dot { display: inline-block; width: 34px; height: 34px; border-radius: 50%;
+         text-align: center; line-height: 34px; font-size: 16px;
+         vertical-align: middle; margin-right: 10px; }
+  .dot.pink { background: #ffd9e1; } .dot.mint { background: #cdeede; }
+  .dot.yellow { background: #ffe9b8; }
+  select, input[type=text] {
+    display: block; width: 100%; height: 48px; font-size: 16px; padding: 10px 16px;
+    border-radius: 16px; border: 2px solid #f3ddd2; background: #fffaf5;
+    color: #5b4038; font-family: inherit; outline: none; line-height: 1.4; }
+  select:focus, input:focus { border-color: #ffb3c2; }
+  .search-btn {
+    display: block; width: 100%; margin-top: 24px; border: 0; cursor: pointer;
+    font-family: inherit; text-align: center; text-decoration: none;
+    background: linear-gradient(90deg, #ff9db1, #f2708a); color: #fff;
+    font-size: 20px; font-weight: bold; padding: 15px 10px; border-radius: 999px;
+    box-shadow: 0 8px 20px rgba(242,112,138,.35); }
+  .search-btn.disabled { opacity: .6; cursor: wait; }
+  .demo-link { display: block; text-align: center; margin-top: 14px; color: #c08a76;
+               font-size: 14px; cursor: pointer; text-decoration: underline; }
+  .results-head h2 { font-size: 23px; color: #7a4636; line-height: 1.4; }
+  .explain { color: #a97c6d; font-size: 14.5px; line-height: 1.7; margin: 8px 0 4px; }
+  .keywords { margin: 6px 0 14px; }
+  .kw { display: inline-block; background: #e9f7f0; color: #3f7d63; border-radius: 999px;
+        padding: 4px 12px; font-size: 13.5px; margin: 3px 4px 3px 0; }
+  /* 视频卡片：两列浮动，宽度写死比例，不拉伸 */
+  .grid { font-size: 0; }
+  .video { display: inline-block; vertical-align: top; width: 48.6%; margin: 0 2.8% 18px 0;
+           background: #fff; font-size: 16px;
+           border-radius: 22px; overflow: hidden;
+           box-shadow: 0 8px 22px rgba(190,130,110,.15); }
+  .video:nth-child(2n) { margin-right: 0; }
+  .cover { height: 118px; text-align: center; line-height: 118px;
+           font-size: 42px; position: relative; color: #d94f70; }
+  .cover.bili { background: linear-gradient(135deg, #ffe3ec, #ffd0dd); }
+  .cover.xhs  { background: linear-gradient(135deg, #d9f2e4, #bfe8d2); color: #3f7d63; }
+  .dur { position: absolute; right: 10px; bottom: 10px; background: rgba(70,45,40,.75);
+         color: #fff; font-size: 13px; line-height: 1.5; padding: 3px 10px; border-radius: 999px; }
+  .video .body { padding: 14px 16px 16px; }
+  .video .title { display: block; min-height: 46px; font-size: 16.5px; font-weight: bold;
+                  line-height: 1.45; color: #5b4038; text-decoration: none; }
+  .video .title:hover { color: #f2708a; }
+  .meta { margin-top: 10px; position: relative; line-height: 32px; min-height: 32px; }
+  .source { display: inline-block; vertical-align: middle; font-size: 13px;
+            border-radius: 8px; padding: 3px 9px; font-weight: bold; line-height: 1.5; }
+  .source.bili { background: #e3f0ff; color: #3b7dd8; }
+  .source.xhs { background: #ffe3e3; color: #e04a4a; }
+  .author { display: inline-block; vertical-align: middle; max-width: 96px; font-size: 13px;
+            color: #b08a7a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            margin-left: 6px; }
+  .fav { position: absolute; right: 0; top: 0; border: 0; background: #fff2f5; color: #f2708a;
+         cursor: pointer; text-decoration: none;
+         font-size: 15px; padding: 7px 14px; border-radius: 999px; font-family: inherit;
+         white-space: nowrap; line-height: 1.4; }
+  .fav.done { background: #f2708a; color: #fff; }
+  .fb-label { display: inline-block; vertical-align: middle; font-size: 13.5px; color: #b08a7a; }
+  .fb-btn { display: inline-block; vertical-align: middle; border: 0; cursor: pointer;
+            font-family: inherit; font-size: 13.5px; padding: 6px 14px; margin-left: 8px;
+            border-radius: 999px; background: #f6ece7; color: #a97c6d; white-space: nowrap; text-decoration: none;
+            line-height: 1.4; }
+  .fb-btn.good-on { background: #5cb98c; color: #fff; }
+  .fb-btn.bad-on { background: #b0a49e; color: #fff; }
+  .banner { border-radius: 18px; padding: 16px 20px; line-height: 1.8; font-size: 15.5px;
+            margin-bottom: 18px; }
+  .banner.demo { background: #fff3cf; color: #8a6d1f; border: 2px dashed #e8c95a; }
+  .banner.guide { background: #ffeef2; color: #8a4a5a; }
+  .empty { text-align: center; color: #c09a8a; padding: 60px 20px; font-size: 16px; line-height: 2; }
+  .fav-group h3 { color: #7a4636; margin: 22px 0 10px; font-size: 18px; }
+  .fav-item { background: #fff; border-radius: 16px; padding: 14px 140px 14px 18px;
+              margin-bottom: 10px; position: relative; line-height: 32px;
+              box-shadow: 0 5px 14px rgba(190,130,110,.12); }
+  .fav-item a { color: #5b4038; text-decoration: none; font-size: 16px; font-weight: bold;
+                vertical-align: middle; }
+  .fav-item a:hover { color: #f2708a; }
+  .fav-item .source { margin-left: 10px; }
+  .remove { position: absolute; right: 14px; top: 14px; border: 0; background: #f6ece7;
+            color: #a97c6d; cursor: pointer; text-decoration: none;
+            padding: 7px 16px; border-radius: 999px; font-family: inherit; white-space: nowrap;
+            line-height: 1.4; font-size: 14px; }
+  .help p, .help li { line-height: 2; font-size: 16px; }
+  .help ol { padding-left: 24px; }
+  .help code { background: #f6ece7; padding: 2px 8px; border-radius: 8px; font-size: 14.5px; }
+  .hidden { display: none !important; }
+  /* 档案条形图：表格三列 */
+  .bar-row { display: table; width: 100%; table-layout: fixed; margin: 8px 0; font-size: 15px; }
+  .bar-name { display: table-cell; width: 140px; text-align: right; vertical-align: middle;
+              padding-right: 12px; }
+  .bar-track-cell { display: table-cell; vertical-align: middle; }
+  .bar-track { background: #f6ece7; border-radius: 999px; height: 20px; overflow: hidden; }
+  .bar-fill { height: 20px; border-radius: 999px; background: linear-gradient(90deg,#ffb3c2,#f2708a); }
+  .bar-fill.mint { background: linear-gradient(90deg,#9fdcbc,#5cb98c); }
+  .bar-count { display: table-cell; width: 56px; vertical-align: middle; padding-left: 10px; }
+  .timeline-item { background: #fff; border-radius: 16px; padding: 13px 18px; margin-bottom: 10px;
+                   box-shadow: 0 5px 14px rgba(190,130,110,.12); line-height: 1.7; font-size: 15px; }
+  .student-row { display: table; width: 100%; max-width: 540px; table-layout: fixed; }
+  .student-row .sel-cell { display: table-cell; vertical-align: middle; }
+  .student-row .btn-cell { display: table-cell; width: 142px; vertical-align: middle; padding-left: 10px; }
+  .mini-btn { display: block; width: 100%; height: 48px; line-height: 48px; text-align: center;
+              text-decoration: none; border: 0; cursor: pointer;
+              font-family: inherit; background: #ffe3ec; color: #d94f70;
+              border-radius: 16px; font-size: 15px; font-weight: bold; white-space: nowrap; }
+  footer { clear: both; text-align: center; color: #c4a08f; font-size: 13.5px;
+           margin-top: 34px; line-height: 1.9; }
+  @media (max-width: 900px) {
+    body { padding: 16px 14px 32px; }
+    header, .head-mascot, .head-title, .head-nav { display: block; width: auto; text-align: left; }
+    .head-nav { margin-top: 12px; }
+    h1 { font-size: 22px; white-space: normal; }
+    main, .col-left, .col-right { display: block; width: auto; padding-right: 0; }
+    .col-left { margin-bottom: 20px; }
+    .video { display: block; width: auto; margin-right: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-mascot">
+  <!-- 小猫吉祥物（内嵌 SVG，不用外部图片） -->
+  <svg class="mascot" viewBox="0 0 100 100" aria-hidden="true">
+    <polygon points="22,34 30,12 44,26" fill="#f6b17a"/>
+    <polygon points="78,34 70,12 56,26" fill="#f6b17a"/>
+    <polygon points="27,30 31,19 40,26" fill="#ffd9e1"/>
+    <polygon points="73,30 69,19 60,26" fill="#ffd9e1"/>
+    <circle cx="50" cy="54" r="34" fill="#fff3e6"/>
+    <ellipse cx="50" cy="62" rx="20" ry="15" fill="#fffaf3"/>
+    <circle cx="38" cy="50" r="3.4" fill="#5b4038"/>
+    <circle cx="62" cy="50" r="3.4" fill="#5b4038"/>
+    <path d="M46 60 Q50 64 54 60" stroke="#f2708a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="30" cy="60" rx="6" ry="4" fill="#ffb3c2" opacity=".8"/>
+    <ellipse cx="70" cy="60" rx="6" ry="4" fill="#ffb3c2" opacity=".8"/>
+    <path d="M14 56 H28 M16 64 L29 61 M86 56 H72 M84 64 L71 61" stroke="#d9a184" stroke-width="2.4" stroke-linecap="round"/>
+  </svg>
+  </div>
+  <div class="head-title">
+    <h1><span class="ai">AI</span>智能查找学习视频辅助教学系统</h1>
+    <div class="subtitle">输入学生情况，帮你找到最适合的学习视频 ♡</div>
+  </div>
+  <div class="head-nav">
+  <nav>
+    <a href="javascript:void(0)" id="nav-home" class="active" onclick="showView('home')">⌂ 首页</a>
+    <a href="javascript:void(0)" id="nav-fav" onclick="showView('fav')">♡ 我的收藏</a>
+    <a href="javascript:void(0)" id="nav-student" onclick="showView('student')">✿ 学生档案</a>
+    <a href="javascript:void(0)" id="nav-help" onclick="showView('help')">? 使用帮助</a>
+  </nav>
+  </div>
+</header>
+
+<main id="view-home">
+  <div class="col-left"><section class="card">
+    <h2>✿ 学生情况</h2>
+    <div class="hint">告诉我学生的具体情况，我来帮你匹配更合适的视频哦～</div>
+    <label><span class="dot pink">♡</span>学生姓名（可不填）</label>
+    <input type="text" id="studentName" placeholder="只输姓氏也可以，比如：王" oninput="resolvedStudentId=''">
+    <div class="hint" style="margin:8px 0 0;">填了会帮这位小朋友记档案，越查越懂他；不填也能直接查找，不会记档案哦。</div>
+    <label><span class="dot pink">✦</span>年级</label>
+    <select id="grade">
+      <option>小班</option><option>中班</option><option>大班</option>
+      <option selected>一年级</option><option>二年级</option><option>三年级</option>
+      <option>四年级</option><option>五年级</option><option>六年级</option>
+    </select>
+    <label><span class="dot mint">❀</span>学习程度</label>
+    <input type="text" id="level" placeholder="比如：基础较弱，需要慢慢讲">
+    <label><span class="dot yellow">◎</span>学习薄弱点</label>
+    <input type="text" id="weakness" placeholder="比如：英语发音">
+    <a href="javascript:void(0)" class="search-btn" id="searchBtn" onclick="doSearch(false)">开始查找视频 ♡</a>
+    <a class="demo-link" onclick="doSearch(true)">还没登录？先看示例效果</a>
+  </section></div>
+
+  <div class="col-right"><section>
+    <div class="results-head">
+      <h2>▶ 为你找到的学习视频 ♡</h2>
+      <div class="explain" id="explain">在左边填好学生情况，点「开始查找视频」，我就会去哔哩哔哩和小红书帮你找啦。</div>
+      <div class="keywords" id="keywords"></div>
+    </div>
+    <div id="banner"></div>
+    <div class="grid" id="results"></div>
+    <div class="empty" id="empty">✿ ✿ ✿<br>还没有查找哦，先填一下左边吧</div>
+  </section></div>
+</main>
+
+<main id="view-fav" class="single hidden">
+  <section class="card">
+    <h2>♡ 我的收藏</h2>
+    <div class="hint">收藏的视频已经自动按年级、学科、主题分好类啦。只保存标题和链接，不占电脑空间，点标题就能打开看。</div>
+    <div id="favList"></div>
+  </section>
+</main>
+
+<main id="view-student" class="single hidden">
+  <section class="card">
+    <h2>✿ 学生档案</h2>
+    <div class="hint">档案只存在这台电脑上，不会上传。姓名只输姓氏也可以；如果不教这位小朋友了，可以在下面删除他的档案。</div>
+    <div class="student-row">
+      <div class="sel-cell"><select id="profileSelect" onchange="loadProfile()"></select></div>
+      <div class="btn-cell"><a href="javascript:void(0)" class="mini-btn" onclick="createStudent()">＋ 新建学生</a></div>
+    </div>
+    <div id="profileBody" style="margin-top:20px;"></div>
+    <div style="margin-top:26px;text-align:right;">
+      <a href="javascript:void(0)" class="remove" style="position:static;display:inline-block;" onclick="deleteStudent()">删除这个学生的档案</a>
+    </div>
+  </section>
+</main>
+
+<main id="view-help" class="single hidden">
+  <section class="card help">
+    <h2>✿ 使用帮助</h2>
+    <p><b>第一次使用，要先登录一次哔哩哔哩和小红书</b>（用您自己的账号，登录状态只存在您这台电脑上，别人看不到）。</p>
+    <ol>
+      <li>双击打开程序文件夹里的 <code>双击登录哔哩哔哩.bat</code>，会弹出一个二维码，用手机哔哩哔哩 App 扫一下，确认登录。</li>
+      <li>再双击 <code>双击登录小红书.bat</code>，同样用手机小红书 App 扫码确认。</li>
+      <li>回到这个页面，填年级、学习程度、薄弱点，点「开始查找视频」就可以啦。</li>
+    </ol>
+    <p>登录一次能用很久。如果哪天查找时提示需要重新登录，再扫一次码就好。</p>
+    <p><b>学生资料安全吗？</b>年级、学习程度、薄弱点只在这台电脑上处理，不会上传；只有拼好的搜索词会发给哔哩哔哩和小红书去查找。</p>
+    <p><b>收藏会下载视频吗？</b>不会。收藏只保存标题和链接，点开还是去原平台看。</p>
+    <p><b>找不到合适的？</b>把薄弱点写具体一点，比如不要写「数学不好」，写「加减法进位退位」；程度写「基础弱」或「学得快」，我会自动调整难度。</p>
+  </section>
+</main>
+
+<div id="conflictModal" class="hidden" style="position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(90,60,50,.35);z-index:50;padding:12vh 20px 20px;">
+  <div class="card" style="max-width:440px;margin:0 auto;text-align:center;">
+    <h2>♡ 这个姓氏已经有一位小朋友了</h2>
+    <p class="hint" id="conflictText" style="font-size:15.5px;"></p>
+    <a href="javascript:void(0)" class="search-btn" onclick="resolveConflict(true)">就是这位小朋友，继续用他的档案</a>
+    <a href="javascript:void(0)" class="search-btn" style="background:linear-gradient(90deg,#9fdcbc,#5cb98c);margin-top:12px;" onclick="resolveConflict(false)">这是另一位，我再加一个字区分</a>
+  </div>
+</div>
+
+<footer>
+  小提示：视频均来自哔哩哔哩与小红书，点标题即可打开原视频 ♡<br>
+  本系统只帮忙查找和收藏，不下载视频、不代替老师判断，播放前请老师先看一眼哦。
+</footer>
+
+<script>
+let currentPlan = null;
+let resolvedStudentId = '';
+let pendingSearch = null;
+let favUrls = new Set();
+
+function showView(name) {
+  for (const v of ['home','fav','help','student']) {
+    document.getElementById('view-'+v).classList.toggle('hidden', v !== name);
+    document.getElementById('nav-'+v).classList.toggle('active', v === name);
+  }
+  if (name === 'fav') loadFavorites();
+  if (name === 'student') loadProfile();
+}
+
+function fmtDur(sec) {
+  if (!sec && sec !== 0) return '';
+  const m = Math.floor(sec/60), s = sec%60;
+  return m + '分钟' + (s ? s + '秒' : '');
+}
+function esc(s) {
+  return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function refreshFavUrls() {
+  try {
+    const r = await fetch('/api/favorites'); const d = await r.json();
+    favUrls = new Set();
+    (d.groups||[]).forEach(g => g.items.forEach(it => favUrls.add(it.url)));
+  } catch(e) {}
+}
+
+async function doSearch(demo) {
+  const btn = document.getElementById('searchBtn');
+  if (btn.classList.contains('disabled')) return;
+  btn.classList.add('disabled'); btn.textContent = '正在帮你找…稍等一下哦 ♡';
+  const body = {
+    grade: document.getElementById('grade').value,
+    level: document.getElementById('level').value.trim(),
+    weakness: document.getElementById('weakness').value.trim(),
+    demo: !!demo,
+    student_id: resolvedStudentId,
+    student_name: demo ? '' : document.getElementById('studentName').value.trim(),
+    use_existing_student: !!window._useExisting
+  };
+  try {
+    const r = await fetch('/api/search', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const d = await r.json();
+    if (d.conflict) {
+      pendingSearch = demo;
+      document.getElementById('conflictText').textContent =
+        '已经有一位「' + d.existing.nickname + '」小朋友（' + d.existing.grade +
+        '，查过 ' + d.existing.search_count + ' 次）。如果这是另一位小朋友，' +
+        '请在姓名后面再加一个字区分，比如姓氏加上名字的第二个字，输两个字就够啦。';
+      document.getElementById('conflictModal').classList.remove('hidden');
+      btn.classList.remove('disabled'); btn.textContent = '开始查找视频 ♡';
+      return;
+    }
+    if (d.student_id) resolvedStudentId = d.student_id;
+    window._useExisting = false;
+    currentPlan = d.plan;
+    document.getElementById('explain').textContent = d.plan.explanation;
+    document.getElementById('keywords').innerHTML =
+      d.plan.keywords.map(k => '<span class="kw">' + esc(k) + '</span>').join('');
+    renderBanner(d);
+    if (d.feedback_influenced) {
+      document.getElementById('banner').innerHTML +=
+        '<div class="banner guide">♡ 已经根据你之前对这个学生的反馈，调整了这次的排序哦。</div>';
+    }
+    renderResults(d.videos || []);
+  } catch(e) {
+    document.getElementById('banner').innerHTML =
+      '<div class="banner guide">哎呀，程序好像没连上。请确认黑色窗口还开着，再刷新页面试试。</div>';
+  }
+  btn.classList.remove('disabled'); btn.textContent = '开始查找视频 ♡';
+}
+
+function renderBanner(d) {
+  const el = document.getElementById('banner');
+  if (d.demo) {
+    el.innerHTML = '<div class="banner demo">⚠ 这是<b>示例数据</b>，只是让您先看看界面长什么样，不是真的查到的视频。登录哔哩哔哩和小红书后，就能查到真视频啦（方法在「使用帮助」里）。</div>';
+    return;
+  }
+  const errs = d.errors || {};
+  const names = {bilibili:'哔哩哔哩', xiaohongshu:'小红书'};
+  const msgs = [];
+  for (const k in errs) {
+    if (errs[k] === 'not_installed') msgs.push(names[k] + '的查找工具还没装好，请先双击「双击安装.bat」，或者把安装说明发给豆包帮您装。');
+    else if (errs[k] === 'not_logged_in') msgs.push(names[k] + '还没登录哦，双击程序文件夹里的「双击登录' + names[k] + '.bat」，用手机扫一下码就可以啦。');
+    else msgs.push(names[k] + '这次没查成功，稍等一会儿再试一次。');
+  }
+  el.innerHTML = msgs.length
+    ? '<div class="banner guide">' + msgs.map(esc).join('<br>') + '</div>' : '';
+}
+
+function renderResults(videos) {
+  const grid = document.getElementById('results');
+  document.getElementById('empty').classList.toggle('hidden', videos.length > 0);
+  if (!videos.length) {
+    document.getElementById('empty').innerHTML = '✿ ✿ ✿<br>这次没有找到合适的，换个说法再试试吧';
+  }
+  grid.innerHTML = videos.map((v, i) => {
+    const isBili = v.source === '哔哩哔哩';
+    const done = favUrls.has(v.url);
+    return '<div class="video">' +
+      '<div class="cover ' + (isBili?'bili':'xhs') + '">' + (isBili?'▶':'❀') +
+        (v.duration_sec ? '<span class="dur">◷ ' + fmtDur(v.duration_sec) + '</span>' : '') +
+      '</div><div class="body">' +
+      '<a class="title" href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(v.title) + '</a>' +
+      '<div class="meta"><span class="source ' + (isBili?'bili':'xhs') + '">' + esc(v.source) + '</span>' +
+      '<span class="author">' + esc(v.author||'') + '</span>' +
+      '<a href="javascript:void(0)" class="fav' + (done?' done':'') + '" onclick="toggleFav(this,' + i + ')">' +
+        (done ? '♥ 已收藏' : '♡ 收藏') + '</a></div>' +
+      '<div class="meta"><span class="fb-label">这个视频合适吗？</span>' +
+      '<a href="javascript:void(0)" class="fb-btn" onclick="sendFeedback(this,' + i + ',\'good\')">相符</a>' +
+      '<a href="javascript:void(0)" class="fb-btn" onclick="sendFeedback(this,' + i + ',\'bad\')">不相符</a>' +
+      '</div></div></div>';
+  }).join('');
+  window._videos = videos;
+}
+
+async function toggleFav(btn, i) {
+  const v = window._videos[i];
+  if (favUrls.has(v.url)) {
+    await fetch('/api/favorites?url=' + encodeURIComponent(v.url), {method:'DELETE'});
+    favUrls.delete(v.url);
+    btn.classList.remove('done'); btn.textContent = '♡ 收藏';
+  } else {
+    const r = await fetch('/api/favorites', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({title:v.title, url:v.url, source:v.source,
+        grade: currentPlan ? currentPlan.grade : '',
+        subject: currentPlan ? currentPlan.subject : '',
+        topic: currentPlan ? currentPlan.topic : '',
+        student_id: resolvedStudentId})});
+    const d = await r.json();
+    if (d.ok) { favUrls.add(v.url); btn.classList.add('done'); btn.textContent = '♥ 已收藏'; }
+  }
+}
+
+async function loadFavorites() {
+  const el = document.getElementById('favList');
+  const r = await fetch('/api/favorites'); const d = await r.json();
+  if (!d.groups || !d.groups.length) {
+    el.innerHTML = '<div class="empty">♡<br>还没有收藏哦，去首页找视频，点「♡ 收藏」就会出现在这里</div>';
+    return;
+  }
+  el.innerHTML = d.groups.map(g =>
+    '<div class="fav-group"><h3>✿ ' + esc(g.category) + '（' + g.items.length + '）</h3>' +
+    g.items.map(it =>
+      '<div class="fav-item"><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' +
+      esc(it.title) + '</a>' +
+      (it.source ? '<span class="source ' + (it.source==='哔哩哔哩'?'bili':'xhs') + '">' + esc(it.source) + '</span>' : '') +
+      '<a href="javascript:void(0)" class="remove" onclick="removeFav(this,\'' + encodeURIComponent(it.url) + '\')">取消收藏</a></div>'
+    ).join('') + '</div>').join('');
+}
+
+async function removeFav(btn, encUrl) {
+  await fetch('/api/favorites?url=' + encUrl, {method:'DELETE'});
+  favUrls.delete(decodeURIComponent(encUrl));
+  loadFavorites();
+}
+
+let students = [];
+async function loadStudents(keepId) {
+  const r = await fetch('/api/students'); const d = await r.json();
+  students = d.students || [];
+  const opts = students.map(s =>
+    '<option value="' + s.id + '">' + esc(s.nickname) + '（' + esc(s.grade) + '）</option>').join('');
+  const cur = keepId || resolvedStudentId;
+  const ps = document.getElementById('profileSelect');
+  ps.innerHTML = opts || '<option value="">还没有学生，先新建一个吧</option>';
+  if (cur) ps.value = cur;
+}
+function resolveConflict(useExisting) {
+  document.getElementById('conflictModal').classList.add('hidden');
+  if (useExisting) {
+    window._useExisting = true;
+    doSearch(pendingSearch);
+  } else {
+    const input = document.getElementById('studentName');
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+}
+async function deleteStudent() {
+  const sid = document.getElementById('profileSelect').value;
+  const s = students.find(x => x.id === sid);
+  if (!sid || !s) return;
+  if (!confirm('真的要删除「' + s.nickname + '」的整个档案吗？\n他的查找记录、反馈和收藏都会一起删掉，删了就找不回来啦。')) return;
+  await fetch('/api/students/' + sid, {method:'DELETE'});
+  if (resolvedStudentId === sid) resolvedStudentId = '';
+  await loadStudents();
+  loadProfile();
+}
+async function createStudent() {
+  const nickname = prompt('输入学生姓名，只输姓氏也可以，比如：王');
+  if (!nickname) return;
+  const grade = document.getElementById('grade').value;
+  const r = await fetch('/api/students/resolve', {method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({name: nickname, grade: grade})});
+  const d = await r.json();
+  if (d.ok) {
+    await loadStudents(d.student.id);
+    if (!document.getElementById('view-student').classList.contains('hidden')) loadProfile();
+  } else if (d.state === 'conflict') {
+    alert('这个姓氏已经有一位小朋友了。如果是另一位，请再加一个字区分，比如姓氏加上名字的第二个字。');
+  }
+}
+async function sendFeedback(btn, i, verdict) {
+  const sid = resolvedStudentId;
+  if (!sid) { alert('先在左边填一下学生姓名并查找一次，我才知道这个反馈是记给谁的哦。'); return; }
+  const v = window._videos[i];
+  await fetch('/api/feedback', {method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({student_id: sid, verdict: verdict,
+      subject: currentPlan ? currentPlan.subject : '',
+      topic: currentPlan ? currentPlan.topic : '',
+      video: {title:v.title, url:v.url, source:v.source,
+              author:v.author, duration_sec:v.duration_sec}})});
+  const wrap = btn.parentElement;
+  wrap.querySelectorAll('.fb-btn').forEach(b => b.classList.remove('good-on','bad-on'));
+  btn.classList.add(verdict === 'good' ? 'good-on' : 'bad-on');
+  btn.textContent = verdict === 'good' ? '✓ 相符，记下了' : '✓ 不相符，记下了';
+}
+function bars(list, cls) {
+  if (!list.length) return '<div class="hint">还没有记录哦</div>';
+  const max = Math.max.apply(null, list.map(x => x.count));
+  return list.map(x =>
+    '<div class="bar-row"><div class="bar-name">' + esc(x.name) + '</div>' +
+    '<div class="bar-track-cell"><div class="bar-track"><div class="bar-fill ' + (cls||'') +
+    '" style="width:' + Math.round(x.count/max*100) + '%"></div></div></div>' +
+    '<div class="bar-count">' + x.count + ' 次</div></div>').join('');
+}
+async function loadProfile() {
+  await loadStudents(document.getElementById('profileSelect').value || resolvedStudentId);
+  const sid = document.getElementById('profileSelect').value;
+  const el = document.getElementById('profileBody');
+  if (!sid) { el.innerHTML = '<div class="empty">✿<br>还没有学生档案，点「＋ 新建学生」开始吧</div>'; return; }
+  const r = await fetch('/api/students/' + sid); const d = await r.json();
+  if (!d.ok) { el.innerHTML = '<div class="empty">找不到这个学生</div>'; return; }
+  const s = d.student;
+  let html = '<h2>' + esc(s.nickname) + ' · ' + esc(s.grade) + '</h2>' +
+    '<div class="banner guide" style="margin-top:12px;">' + esc(s.suggestion) + '</div>' +
+    '<h3 style="margin:18px 0 8px;">薄弱点分布</h3>' + bars(s.topic_distribution) +
+    '<h3 style="margin:18px 0 8px;">学科分布</h3>' + bars(s.subject_distribution, 'mint') +
+    '<p class="hint" style="margin-top:14px;">反馈记录：相符 ' + s.feedback_summary.good +
+    ' 次 · 不相符 ' + s.feedback_summary.bad + ' 次（会用来调整以后的排序）</p>' +
+    '<h3 style="margin:18px 0 10px;">查找记录</h3>';
+  html += s.timeline.length ? s.timeline.map(t =>
+    '<div class="timeline-item"><b>' + esc(t.date) + '</b> · ' + esc(t.grade) +
+    ' · 程度：' + esc(t.level || '未填') + ' · 薄弱点：<b>' + esc(t.weakness || '未填') +
+    '</b><br><span class="author">当时用了：' + t.keywords.map(esc).join('；') + '</span></div>'
+  ).join('') : '<div class="hint">还没有查找记录</div>';
+  html += '<h3 style="margin:18px 0 10px;">这个学生的收藏</h3>';
+  html += (s.favorites && s.favorites.length) ? s.favorites.map(g =>
+    '<div class="fav-group"><h3>✿ ' + esc(g.category) + '</h3>' +
+    g.items.map(it => '<div class="fav-item"><a href="' + esc(it.url) +
+      '" target="_blank" rel="noopener">' + esc(it.title) + '</a></div>').join('') + '</div>'
+  ).join('') : '<div class="hint">还没有收藏</div>';
+  el.innerHTML = html;
+}
+loadStudents();
+refreshFavUrls();
+if (new URLSearchParams(location.search).get('demo') === '1') {
+  document.getElementById('level').value = '基础较弱，需要慢慢讲';
+  document.getElementById('weakness').value = '英语发音';
+  doSearch(true);
+}
+</script>
+</body>
+</html>
