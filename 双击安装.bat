@@ -27,7 +27,10 @@ if not %errorlevel%==0 (
   exit /b 1
 )
 echo.
-echo 安装完成啦！以后双击「双击启动.bat」就能用。
+echo 正在把启动图标放到桌面上...
+powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\AI智能查找学习视频.lnk'); $s.TargetPath='%~dp0双击启动.bat'; $s.WorkingDirectory='%~dp0'; $s.Save()"
+echo 桌面上已经有「AI智能查找学习视频」图标啦，以后双击它就能打开。
+echo 安装完成啦！以后双击桌面上的「AI智能查找学习视频」就能用。
 echo 第一次用记得先双击「双击登录哔哩哔哩.bat」和「双击登录小红书.bat」扫码登录哦。
 echo.
 pause
