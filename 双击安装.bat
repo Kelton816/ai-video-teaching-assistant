@@ -12,6 +12,12 @@ if defined PY goto havepy
 where python >nul 2>nul
 if not errorlevel 1 set PY=python
 if defined PY goto havepy
+for /d %%D in ("%LOCALAPPDATA%\Programs\Python\Python3*") do if exist "%%D\python.exe" set "PY=%%D\python.exe"
+if defined PY goto havepy
+for /d %%D in ("C:\Python3*") do if exist "%%D\python.exe" set "PY=%%D\python.exe"
+if defined PY goto havepy
+for /d %%D in ("%ProgramFiles%\Python3*") do if exist "%%D\python.exe" set "PY=%%D\python.exe"
+if defined PY goto havepy
 echo Python not found. Trying to install Python automatically...
 where winget >nul 2>nul
 if errorlevel 1 goto nopython
@@ -21,11 +27,11 @@ if not errorlevel 1 set PY=py
 if defined PY goto havepy
 goto nopython
 :havepy
-%PY% --version
+"%PY%" --version
 if errorlevel 1 goto nopython
 if exist ".venv\Scripts\python.exe" goto installdeps
 echo Preparing environment...
-%PY% -m venv .venv
+"%PY%" -m venv .venv
 if errorlevel 1 goto failed
 :installdeps
 echo Installing search tools...
