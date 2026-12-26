@@ -1,11 +1,12 @@
 @echo off
-chcp 65001 >nul
-cd /d %~dp0
-if not exist .venv\Scripts\python.exe (
-  echo 还没有安装，先帮您安装一下...
-  call 双击安装.bat
-  exit /b
-)
-set PATH=%~dp0.venv\Scripts;%PATH%
-.venv\Scripts\python app.py
+cd /d "%~dp0"
+if exist ".venv\Scripts\python.exe" goto run
+echo Not installed yet. Please double-click the install file first.
+pause
+exit /b 1
+:run
+set "PATH=%~dp0.venv\Scripts;%PATH%"
+".venv\Scripts\python.exe" app.py
+echo.
+echo Program stopped. Screenshot this window if it was an error.
 pause

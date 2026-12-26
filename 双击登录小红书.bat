@@ -1,11 +1,14 @@
 @echo off
-chcp 65001 >nul
-cd /d %~dp0
-echo 用手机小红书 App 扫一下下面的二维码，确认登录就可以啦。
-echo 这是登录您自己的账号，登录状态只存在这台电脑上。
-echo 二维码出来后扫码确认就可以，不用下载大文件。
+cd /d "%~dp0"
+if exist ".venv\Scripts\python.exe" goto run
+echo Not installed yet. Please double-click the install file first.
+pause
+exit /b 1
+:run
+echo Scan the QR code with Xiaohongshu app on your phone.
+echo This logs in YOUR account, only on this computer.
 echo.
-.venv\Scripts\python login_xhs.py
+".venv\Scripts\python.exe" login_xhs.py
 echo.
-echo 登录完成！关掉这个窗口，回到页面点「开始查找视频」吧。
+echo Done. Close this window and start searching.
 pause

@@ -1,10 +1,14 @@
 @echo off
-chcp 65001 >nul
-cd /d %~dp0
-echo 用手机哔哩哔哩 App 扫一下下面的二维码，确认登录就可以啦。
-echo 这是登录您自己的账号，登录状态只存在这台电脑上。
+cd /d "%~dp0"
+if exist ".venv\Scripts\bili.exe" goto run
+echo Not installed yet. Please double-click the install file first.
+pause
+exit /b 1
+:run
+echo Scan the QR code with Bilibili app on your phone.
+echo This logs in YOUR account, only on this computer.
 echo.
-.venv\Scripts\bili login
+".venv\Scripts\bili.exe" login
 echo.
-echo 登录完成！关掉这个窗口，回到页面点「开始查找视频」吧。
+echo Done. Close this window and start searching.
 pause
